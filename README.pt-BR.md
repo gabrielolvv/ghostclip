@@ -178,6 +178,9 @@ $env:GHOSTCLIP_FFMPEG_DIR = 'C:\caminho\do\ffmpeg\bin'
 dotnet test --project tests/Ghostclip.Integration.Tests
 ```
 
+Os testes da página da biblioteca a rodam no Edge, que é o motor do WebView2, com um
+substituto do app: `dotnet test --project tests/Ghostclip.Page.Tests`.
+
 Como gerar o instalador e o FFmpeg mínimo está em [docs/releasing.md](docs/releasing.md).
 
 ## Uso
