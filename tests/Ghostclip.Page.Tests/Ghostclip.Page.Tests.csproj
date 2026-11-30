@@ -5,6 +5,10 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The app's own messages, serialized as the app does. -->
+    <ProjectReference Include="..\..\src\Ghostclip.Core\Ghostclip.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Microsoft.Playwright" />
     <Using Include="Xunit" />

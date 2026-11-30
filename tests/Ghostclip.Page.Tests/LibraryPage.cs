@@ -83,10 +83,16 @@ internal sealed class LibraryPage : IAsyncDisposable
     /// <summary>Sends the page a message from the app, as a LibraryEvent comes.</summary>
     public Task SendAsync(object message) => Page.EvaluateAsync("m => window.__send(m)", message);
 
+    /// <summary>Sends the page a LibraryEvent serialized as the app serializes it.</summary>
+    public Task SendAsync(Ghostclip.Core.LibraryEvent e) =>
+        Page.EvaluateAsync("j => window.__send(JSON.parse(j))", JsonSerializer.Serialize(e, Ghostclip.Core.LibraryJson.Default.LibraryEvent));
+
     /// <summary>What the page has posted to the app, of one type.</summary>
     public async Task<IReadOnlyList<JsonElement>> PostedAsync(string type)
     {
-        var all = await Page.EvaluateAsync<JsonElement>("() => window.__posted");
+        // As the app gets them, a JSON string: Playwright's own handover of objects adds "$id" marks of its own.
+        var json = await Page.EvaluateAsync<string>("() => JSON.stringify(window.__posted)");
+        var all = JsonDocument.Parse(json).RootElement;
         return [.. all.EnumerateArray().Where(m => m.GetProperty("type").GetString() == type)];
     }
 
