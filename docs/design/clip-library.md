@@ -1,6 +1,7 @@
 # Clip library window: design
 
-Status: step 1 built (library window); step 2 (settings page) not started.
+Status: steps 1 and 2 built. This is the design they were built from; what
+changed after it is under [Since then](#since-then).
 
 ## Why
 
@@ -226,3 +227,28 @@ clips scrolled into view are probed. A trim with the start dragged to
   toggle would need a temporary mixed preview; left for later.
 - Thumbnails from FFmpeg in the library process rather than Windows Explorer
   thumbnails, which need the HEVC extension for HEVC clips.
+
+## Since then
+
+The design above is kept as it was decided. What changed once it was built:
+
+- **Step 2 is built.** Settings is a page in the library window, and the
+  property grid is gone.
+- **The player plays every track,** not only the game's. The app splits the
+  other tracks out of the clip into the cache (kept 7 days) and the page plays
+  them alongside the video, each at its own volume, which is also the volume
+  the copies get. The "hear the mic" toggle left for later became this.
+- **Three languages:** English, Portuguese and Spanish, chosen in Settings or
+  taken from Windows.
+- **Editing grew past trimming,** each edit a new file next to the clip, which
+  itself never changes: cut out a part, mute a part, slow motion, speed up, a
+  vertical copy, a GIF, audio only, a frame as a picture, and joining several
+  clips into one. The non-goal of no merging gave way to compilations.
+- **Tags and favorites** came after the first version, as that non-goal
+  allowed.
+- **Tests beyond the unit tests.** The library page has its own, in headless
+  Edge (WebView2's engine) with a stand-in for the app, covering the player,
+  the selection bar, the filters, Settings and the hotkey field; and
+  integration tests run the real FFmpeg on a made-up clip for saving, trimming
+  and the other copies made without the GPU. The checks by hand listed above
+  are still the ones only a real PC can do.
