@@ -102,7 +102,7 @@ internal sealed class LibraryPage : IAsyncDisposable
 
     public Task EvalAsync(string script, object? arg = null) => Page.EvaluateAsync(script, arg);
 
-    public static object Clip(string stem, bool derived = false, bool image = false) => new
+    public static object Clip(string stem, bool derived = false, bool image = false, string version = "1", bool favorite = false) => new
     {
         path = $@"C:\V\G\{stem}.{(image ? "jpg" : "mp4")}",
         url = "https://clips.ghostclip/G/" + stem + ".mp4",
@@ -110,8 +110,9 @@ internal sealed class LibraryPage : IAsyncDisposable
         saved = "2026-11-16T10:00:00",
         bytes = 1000000,
         derived,
-        version = "1",
+        version,
         image,
+        favorite,
     };
 
     public static object Meta(int audioTracks, double duration = 30) => new

@@ -27,6 +27,10 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   the app reads back; numbers are kept in their range; a switch saves what it shows; the
   second save after the app asks says it was confirmed; an edit wins over a late refresh;
   and a config that can't be read, or two profiles for one game, are never saved.
+- And the player as the list comes again: a copy just saved opens once the list has it,
+  a clip renamed while open opens under its new name, one deleted or gone from the folder
+  closes the player, one replaced under its name is read again, and a star the app
+  couldn't keep goes back to how it is.
 
 ## 0.8.41
 
