@@ -53,6 +53,12 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   a game profile saves what its row shows and Default leaves a setting to every game; a
   profile without a name isn't saved; a folder or file picked lands in its setting and
   Default clears it; the webhook and the program list lose the spaces typed around them.
+- And the copies made from the player: each carries only what was changed from the
+  recording (a track turned down to nothing left out, volumes, noise reduction, fade, even
+  level only with sound left); the switches stay on for the next copy and are off for a new
+  clip; the Export menu works from the keyboard; nothing goes to Discord without asking and
+  a picture goes whole; a wide clip asks which part to keep for a vertical copy, and Save
+  frame stops on the frame it saves.
 
 ## 0.8.41
 
