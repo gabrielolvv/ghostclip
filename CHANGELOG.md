@@ -3,6 +3,17 @@
 Each release's section here becomes its notes on GitHub Releases and in the
 update prompt (`build/release.ps1` refuses to pack a version without one).
 
+## Unreleased
+
+### Changed
+
+- The player's controls have tests of their own in Edge: I and O mark the trim where the
+  video is, the start at the keyframe before, and the end never before the start; a trim
+  handle in focus moves keyframe to keyframe or a second at a time, without seeking; the
+  arrows seek 5 s or 1 s with Shift and a frame with comma and period, within the clip; the
+  speed keys stop at the ends while the button goes round, and a new clip starts at 1x; and
+  volume and mute are remembered, with the volume turned up unmuting.
+
 ## 0.8.42
 
 ### Changed
