@@ -50,6 +50,7 @@ function Invoke-Step([string]$Name, [scriptblock]$Command) {
 if ($Stage -ne 'pack') {
 if (-not $SkipTests) {
     Invoke-Step 'tests' { dotnet test --project (Join-Path $root 'tests\Ghostclip.Core.Tests') -c Release }
+    Invoke-Step 'page tests' { dotnet test --project (Join-Path $root 'tests\Ghostclip.Page.Tests') -c Release }
 }
 
 $ffmpeg = Join-Path $FFmpegDir 'ffmpeg.exe'

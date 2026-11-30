@@ -17,5 +17,7 @@
     <PackageVersion Include="Vortice.MediaFoundation" Version="3.8.3" />
     <!-- Tests only. Runs on Microsoft.Testing.Platform, so no VSTest packages. -->
     <PackageVersion Include="xunit.v3" Version="4.0.2" />
+    <!-- The library page's tests: drives Edge, which is WebView2's engine, with no browser to download. -->
+    <PackageVersion Include="Microsoft.Playwright" Version="1.64.1" />
   </ItemGroup>
 </Project>

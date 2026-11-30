@@ -16,6 +16,10 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   segment cut off mid-write, segments from before and after a worker restart, and the
   audio shift. And a clip's details for the library: its keyframes and its waveform, read
   as the app reads them, with a muted part showing flat.
+- The library page has tests of its own, in Edge (WebView2's engine) with a stand-in for
+  the app: copy labels, where mute part starts, speed up's speed, a busy button, and how
+  the player asks for a clip's other tracks, stops, and plays them at their volumes. Until
+  now it was only checked by hand.
 
 ## 0.8.41
 
