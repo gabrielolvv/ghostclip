@@ -35,6 +35,10 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   Bin asks first and a quick second click sends nothing, Keep them takes it back, a search
   or a new list leaves selected only what is shown and asks again, Join isn't offered with
   a picture, favorites go on for a mix and off when all are, and Change game needs a name.
+- And what the grid shows: search by game, name or tag in any case, Last 7 days from the
+  start of the seventh day and Today from midnight, videos or images only, the games on the
+  side by how many clips each has, the sorts, a clip of unknown length last until it's
+  known, and the sort remembered while the filters are not.
 
 ## 0.8.41
 
