@@ -39,6 +39,10 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   start of the seventh day and Today from midnight, videos or images only, the games on the
   side by how many clips each has, the sorts, a clip of unknown length last until it's
   known, and the sort remembered while the filters are not.
+- And renaming, deleting and tagging from the player: the player lets go of the file
+  only when the app is really asked, the same name or none asks nothing, Esc and Cancel
+  take the question back, F2 on a card opens it to rename, rename and delete never ask at
+  once, and tags being typed aren't overwritten by a list that comes meanwhile.
 
 ## 0.8.41
 
