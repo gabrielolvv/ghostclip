@@ -31,6 +31,10 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   a clip renamed while open opens under its new name, one deleted or gone from the folder
   closes the player, one replaced under its name is read again, and a star the app
   couldn't keep goes back to how it is.
+- And the selection bar: Shift picks the cards between as they are on screen, the Recycle
+  Bin asks first and a quick second click sends nothing, Keep them takes it back, a search
+  or a new list leaves selected only what is shown and asks again, Join isn't offered with
+  a picture, favorites go on for a mix and off when all are, and Change game needs a name.
 
 ## 0.8.41
 
