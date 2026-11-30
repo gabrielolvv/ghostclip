@@ -48,6 +48,11 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   while showing it as it prints, waits past Ctrl or Shift alone, keeps the old one on Esc or
   when the field is left, takes a numpad digit with NumLock on, and lets an optional one go
   back to no key.
+- And the rest of Settings against the app's own config: every choice the page offers,
+  encoder options and game profiles included, is a value the app reads back as it was sent;
+  a game profile saves what its row shows and Default leaves a setting to every game; a
+  profile without a name isn't saved; a folder or file picked lands in its setting and
+  Default clears it; the webhook and the program list lose the spaces typed around them.
 
 ## 0.8.41
 
