@@ -43,6 +43,11 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   only when the app is really asked, the same name or none asks nothing, Esc and Cancel
   take the question back, F2 on a card opens it to rename, rename and delete never ask at
   once, and tags being typed aren't overwritten by a list that comes meanwhile.
+- And choosing a hotkey: the page takes a key exactly when the app's own rules would (no
+  Ctrl+C, no plain letter, F keys and Pause alone are fine), saves it as Windows names it
+  while showing it as it prints, waits past Ctrl or Shift alone, keeps the old one on Esc or
+  when the field is left, takes a numpad digit with NumLock on, and lets an optional one go
+  back to no key.
 
 ## 0.8.41
 
