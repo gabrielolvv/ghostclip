@@ -59,6 +59,10 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   clip; the Export menu works from the keyboard; nothing goes to Discord without asking and
   a picture goes whole; a wide clip asks which part to keep for a vertical copy, and Save
   frame stops on the frame it saves.
+- And what the app reports about this PC, sent as the app serializes it: the self-test
+  shows each step as it comes, with what failed and why, says how it went only when done,
+  keeps the library's keys while it's shown and closes on Esc; and what recording costs
+  reads as CPU, memory and disk per minute, and goes away when nothing records.
 
 ## 0.8.41
 
