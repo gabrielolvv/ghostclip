@@ -63,6 +63,11 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   shows each step as it comes, with what failed and why, says how it went only when done,
   keeps the library's keys while it's shown and closes on Esc; and what recording costs
   reads as CPU, memory and disk per minute, and goes away when nothing records.
+- And a card acted on without opening it: its menu opens at the pointer on Open, inside
+  the window, or at the card from the keyboard; the arrows go round it and Esc or a click
+  elsewhere closes it; Delete from it asks about that card alone unless it's in the
+  selection; Enter opens, Space picks, a click picks while a selection is going, and F and
+  Delete act on the card in focus.
 
 ## 0.8.41
 
