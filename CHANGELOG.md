@@ -20,6 +20,9 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   the app: copy labels, where mute part starts, speed up's speed, a busy button, and how
   the player asks for a clip's other tracks, stops, and plays them at their volumes. Until
   now it was only checked by hand.
+- And its keys: Ctrl+C on a card and in the player, Delete and Esc while the bar asks
+  which game, B through bookmarks and loud moments, zooming with + and 0, and a seek that
+  leaves a zoomed-in view where it is.
 
 ## 0.8.41
 
