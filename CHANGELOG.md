@@ -68,6 +68,16 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   elsewhere closes it; Delete from it asks about that card alone unless it's in the
   selection; Enter opens, Space picks, a click picks while a selection is going, and F and
   Delete act on the card in focus.
+- And going from clip to clip: N and P through the list as the search leaves it, the next
+  clip playing when the one left was, Play all through a list's videos (passing over one
+  gone or that can't play here, staying in what it started with, and saying when it was
+  the last), a clip on its own starting again from its start mark, and Esc back out.
+
+### Fixed
+
+- Esc pressed right as the library opened on a clip, as from the "Clip saved"
+  notification, no longer goes unheard: for its first 300 ms the page took it for the Esc
+  that had just left full screen.
 
 ## 0.8.41
 

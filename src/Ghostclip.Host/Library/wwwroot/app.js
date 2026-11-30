@@ -1009,7 +1009,8 @@ $('volume').addEventListener('pointerup', () => $('volume').blur());
 $('mute').addEventListener('click', () => setMuted(!video.muted));
 
 // Full screen is the picture alone, and the window follows it (see LibraryWindow).
-let leftFullScreenAt = 0;
+// Never, to begin with: 0 would be the moment the page loaded, and Esc would go unheard for its first 300 ms.
+let leftFullScreenAt = -Infinity;
 
 function toggleFullScreen() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
