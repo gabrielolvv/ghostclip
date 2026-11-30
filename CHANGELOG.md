@@ -23,6 +23,10 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
 - And its keys: Ctrl+C on a card and in the player, Delete and Esc while the bar asks
   which game, B through bookmarks and loud moments, zooming with + and 0, and a seek that
   leaves a zoomed-in view where it is.
+- And Settings: a save sends back every setting as it came with the one changed, which
+  the app reads back; numbers are kept in their range; a switch saves what it shows; the
+  second save after the app asks says it was confirmed; an edit wins over a late refresh;
+  and a config that can't be read, or two profiles for one game, are never saved.
 
 ## 0.8.41
 
