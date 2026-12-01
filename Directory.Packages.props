@@ -4,20 +4,20 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Rolling log files with size and day limits. -->
-    <PackageVersion Include="Serilog" Version="4.4.0" />
+    <PackageVersion Include="Serilog" Version="4.4.1" />
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
     <!-- Per-user install and updates from GitHub Releases (host only; the worker has no network). -->
     <PackageVersion Include="Velopack" Version="1.2.161" />
-    <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+    <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <!-- "Copy diagnostics" reads the GPUs, drivers and display modes from WMI (host only). -->
-    <PackageVersion Include="System.Management" Version="10.0.14" />
+    <PackageVersion Include="System.Management" Version="11.0.0" />
     <!-- Native capture (Phase 2): D3D11, DXGI Desktop Duplication, Media Foundation encoders. -->
     <PackageVersion Include="Vortice.Direct3D11" Version="3.8.3" />
     <PackageVersion Include="Vortice.DXGI" Version="3.8.3" />
     <PackageVersion Include="Vortice.MediaFoundation" Version="3.8.3" />
     <!-- Tests only. Runs on Microsoft.Testing.Platform, so no VSTest packages. -->
-    <PackageVersion Include="xunit.v3" Version="4.0.2" />
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <!-- The library page's tests: drives Edge, which is WebView2's engine, with no browser to download. -->
-    <PackageVersion Include="Microsoft.Playwright" Version="1.64.1" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
   </ItemGroup>
 </Project>
