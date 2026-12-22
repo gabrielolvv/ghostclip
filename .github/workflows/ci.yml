@@ -77,3 +77,10 @@ jobs:
           GHOSTCLIP_WORKER_EXE: ${{ github.workspace }}\artifacts\bin\Release\Ghostclip.Worker.exe
           GHOSTCLIP_FFMPEG_DIR: ${{ github.workspace }}\tools\ffmpeg-min
         run: dotnet test --project tests/Ghostclip.Worker.Tests -c Release --no-build
+
+      # The app as people run it: the tray, the recorder it looks after, a save from the buffer, and the library's window.
+      - name: App tests
+        env:
+          GHOSTCLIP_APP_EXE: ${{ github.workspace }}\artifacts\bin\Release\Ghostclip.exe
+          GHOSTCLIP_FFMPEG_DIR: ${{ github.workspace }}\tools\ffmpeg-min
+        run: dotnet test --project tests/Ghostclip.App.Tests -c Release --no-build

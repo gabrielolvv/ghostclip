@@ -184,7 +184,9 @@ substituto do app: `dotnet test --project tests/Ghostclip.Page.Tests`.
 O processo do gravador é testado no CI, que não tem placa de vídeo: se ele inicia,
 diz por que não pode gravar, mantém o buffer limpo e termina quando mandado ou quando
 a bandeja some (`tests/Ghostclip.Worker.Tests`, pulado se `GHOSTCLIP_WORKER_EXE` não
-apontar para ele).
+apontar para ele). O app inteiro também: a bandeja mantendo o gravador rodando, um
+clipe salvo do buffer de replay, e a janela da biblioteca tocando e cortando esse clipe
+(`tests/Ghostclip.App.Tests`, pulado se `GHOSTCLIP_APP_EXE` não apontar para ele).
 
 Como gerar o instalador e o FFmpeg mínimo está em [docs/releasing.md](docs/releasing.md).
 

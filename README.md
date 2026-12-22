@@ -183,7 +183,9 @@ stand-in for the app: `dotnet test --project tests/Ghostclip.Page.Tests`.
 The recorder's process is tested in CI, which has no GPU: that it starts, says why
 it can't record, keeps its buffer clean, and ends when told or when the tray is
 gone (`tests/Ghostclip.Worker.Tests`, skipped unless `GHOSTCLIP_WORKER_EXE` points
-to it).
+to it). So is the app as a whole: the tray keeping the recorder running, a save out
+of the replay buffer, and the library's window playing and trimming it
+(`tests/Ghostclip.App.Tests`, skipped unless `GHOSTCLIP_APP_EXE` points to it).
 
 Building the installer and the minimal FFmpeg is described in
 [docs/releasing.md](docs/releasing.md).
