@@ -51,7 +51,7 @@ public static class AudioSync
             {
                 if (JsonSerializer.Deserialize(File.ReadAllText(file), CoreJson.Default.RecordingSession) is { } s) sessions.Add(s);
             }
-            catch (Exception ex) when (ex is JsonException or IOException)
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
             {
                 // A session file being written or damaged: treat it as unknown.
             }
@@ -74,6 +74,6 @@ public static class AudioSync
     public static void Delete(string bufferDir, RecordingSession session)
     {
         try { File.Delete(Path.Combine(bufferDir, FileName(session.StartSequence))); }
-        catch (IOException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }
