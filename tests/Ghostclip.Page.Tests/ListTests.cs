@@ -2,7 +2,7 @@ namespace Ghostclip.Page.Tests;
 
 // The list comes again whenever the clips folder changes. What's open in the player follows it: a clip renamed,
 // replaced, deleted or just saved.
-public class ListTests(Edge edge) : IClassFixture<Edge>
+public class ListTests(Edge edge)
 {
     private const string First = "G_2026-11-16_10-00-00";
     private const string Second = "G_2026-11-16_10-00-05";

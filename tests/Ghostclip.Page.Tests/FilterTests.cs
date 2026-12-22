@@ -1,7 +1,7 @@
 namespace Ghostclip.Page.Tests;
 
 // What the grid shows and in what order: the search, the filters above it, the games on the side and the sort.
-public class FilterTests(Edge edge) : IClassFixture<Edge>
+public class FilterTests(Edge edge)
 {
     private static object Clip(string stem, string game = "G", string saved = "2026-11-16T10:00:00", long bytes = 1000000,
         string[]? tags = null, bool image = false, bool favorite = false) => new

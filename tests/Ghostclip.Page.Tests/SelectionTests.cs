@@ -2,7 +2,7 @@ namespace Ghostclip.Page.Tests;
 
 // Acting on several clips at once from the bar under the grid. An action reaches only what is selected and on
 // screen, and the Recycle Bin asks first.
-public class SelectionTests(Edge edge) : IClassFixture<Edge>
+public class SelectionTests(Edge edge)
 {
     private static readonly string[] Stems = ["G_2026-11-16_10-00-15", "G_2026-11-16_10-00-10", "Boss fight", "G_2026-11-16_10-00-00"];
 

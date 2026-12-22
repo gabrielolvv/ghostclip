@@ -5,7 +5,7 @@ namespace Ghostclip.Page.Tests;
 
 // Settings: what the page shows from the app's config and what it sends back to be saved. A save sends the whole
 // config, so nothing the page doesn't show may be lost on the way.
-public class SettingsTests(Edge edge) : IClassFixture<Edge>
+public class SettingsTests(Edge edge)
 {
     private static LibraryEvent SettingsFor(GhostclipConfig config) =>
         new("settings", Config: config, Encoders: ["h264_nvenc"], Games: ["Elden Ring"],

@@ -1,6 +1,10 @@
 using System.Text.Json;
 using Microsoft.Playwright;
 
+// One browser for every class: each opening its own took more memory than a busy PC has, and pages crashed.
+// Tests don't meet in it, as each page has a context, and so storage, of its own.
+[assembly: AssemblyFixture(typeof(Ghostclip.Page.Tests.Edge))]
+
 namespace Ghostclip.Page.Tests;
 
 /// <summary>

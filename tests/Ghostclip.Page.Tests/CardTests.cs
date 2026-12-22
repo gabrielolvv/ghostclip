@@ -1,7 +1,7 @@
 namespace Ghostclip.Page.Tests;
 
 // A card in the grid, acted on without opening it: its menu from the right button, and its keys.
-public class CardTests(Edge edge) : IClassFixture<Edge>
+public class CardTests(Edge edge)
 {
     private static readonly string[] Stems = ["G_2026-11-16_10-00-10", "G_2026-11-16_10-00-05", "G_2026-11-16_10-00-00"];
 

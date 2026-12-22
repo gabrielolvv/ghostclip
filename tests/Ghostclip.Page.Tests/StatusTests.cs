@@ -4,7 +4,7 @@ namespace Ghostclip.Page.Tests;
 
 // What the app reports to the page about this PC: the self-test as it runs, and what recording costs right now.
 // Sent as the app serializes them, so the names the page reads are the ones the app writes.
-public class StatusTests(Edge edge) : IClassFixture<Edge>
+public class StatusTests(Edge edge)
 {
     private static readonly SelfTestStep Passed = new("H.264 on the GPU", true);
     private static readonly SelfTestStep Failed = new("Slow motion", false, "The encoder refused the frame rate.");
