@@ -208,6 +208,12 @@ internal sealed class TrayApp : ApplicationContext
         _configWatcher.Changed += (_, _) => _ui.Post(_ => QueueReload(), null);
         _configWatcher.Created += (_, _) => _ui.Post(_ => QueueReload(), null);
         _configWatcher.Renamed += (_, _) => _ui.Post(_ => QueueReload(), null);
+        // Started on the defaults: the file may only have been busy. What's wrong with it was said above, once.
+        if (configProblem is not null)
+        {
+            ConfigStore.TryRead(_paths.ConfigFile, out _, out _configError);
+            QueueReload();
+        }
     }
 
     private void QueueReload()

@@ -258,7 +258,7 @@ public static class FfmpegArgs
         "-f", "null", "-",
     ];
 
-    /// <summary>ffprobe arguments listing video packets and their flags; "K" marks keyframes. Reads the index, decodes nothing.</summary>
+    /// <summary>ffprobe arguments listing video packets and their flags; "K" marks keyframes. Decodes nothing, but reads all of the file (<see cref="ReadTimeout"/>).</summary>
     public static IReadOnlyList<string> Keyframes(string input) =>
     [
         "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0", input,
@@ -345,6 +345,12 @@ public static class FfmpegArgs
         var at = Math.Clamp(cropAt, 0, 1);
         return at == 0.5 ? Size : Size + Inv($":'trunc((iw-ow)*{at:0.###}/2)*2':'(ih-oh)/2'");
     }
+
+    /// <summary>
+    /// Time to read a clip through (<see cref="Keyframes"/>): a minute, or what a hard disk takes at 20 MB/s, busy with
+    /// the recorder, for a session of hours.
+    /// </summary>
+    public static TimeSpan ReadTimeout(long bytes) => TimeSpan.FromSeconds(Math.Max(60, bytes / (20.0 * 1024 * 1024)));
 
     /// <summary>
     /// Time to copy this much of a clip, which goes at about the speed of the disk, and twice with faststart: half an

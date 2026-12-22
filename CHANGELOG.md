@@ -21,6 +21,12 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   hour of it on a hard disk.
 - A clip that can't be saved because Windows won't start FFmpeg, as when an antivirus holds
   it, now says so. It was kept for the next start, but nothing told you.
+- A long session on a hard disk can be trimmed: its details had a minute to be read, and
+  listing where it can be cut reads all of the file. From about 50 minutes on, that could
+  take longer, and the library gave up on it.
+- Ghostclip starts even if another program holds its settings at that moment, as an
+  antivirus can at sign-in. It ended before it could say anything. And a power cut while
+  settings are saved can no longer leave them empty.
 
 ## 0.8.43
 
