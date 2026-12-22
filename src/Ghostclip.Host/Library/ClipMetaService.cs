@@ -43,13 +43,13 @@ internal sealed class ClipMetaService(GhostclipPaths paths, ClipTools tools, ILo
             {
                 var probe = await tools.ProbeAsync(clip, ct).ConfigureAwait(false);
                 var keyframes = await ProcessRunner.RunAsync(tools.Ffprobe(), FfmpegArgs.Keyframes(clip),
-                    TimeSpan.FromSeconds(60), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
+                    FfmpegArgs.ReadTimeout(info.Length), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
                 ProcessResult? peaks = null;
                 if (probe.AudioTracks > 0)
                 {
                     // astats prints at info level, to stderr.
                     peaks = await ProcessRunner.RunAsync(tools.Ffmpeg(), FfmpegArgs.AudioPeaks(clip, ClipMedia.SamplesPerPeak(probe.Duration)),
-                        TimeSpan.FromSeconds(60), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
+                        FfmpegArgs.ReadTimeout(info.Length), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
                 }
                 // Throws on a failed or timed-out probe, so nothing partial is cached.
                 meta = ClipMedia.BuildMeta(probe.Duration, probe.Height, probe.Fps, probe.AudioTracks, probe.VideoCodec, keyframes, peaks,
@@ -166,8 +166,9 @@ internal sealed class ClipMetaService(GhostclipPaths paths, ClipTools tools, ILo
             try
             {
                 // About the time it takes to read the file: a session of hours on a slow disk takes a while.
+                var time = FfmpegArgs.ReadTimeout(new FileInfo(clip).Length);
                 r = await ProcessRunner.RunAsync(tools.Ffmpeg(), FfmpegArgs.ExtractTrack(clip, part, track),
-                    TimeSpan.FromMinutes(10), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
+                    time > TimeSpan.FromMinutes(10) ? time : TimeSpan.FromMinutes(10), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
