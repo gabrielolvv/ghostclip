@@ -180,6 +180,11 @@ dotnet test --project tests/Ghostclip.Integration.Tests
 The library page's tests drive it in Edge, which is WebView2's engine, with a
 stand-in for the app: `dotnet test --project tests/Ghostclip.Page.Tests`.
 
+The recorder's process is tested in CI, which has no GPU: that it starts, says why
+it can't record, keeps its buffer clean, and ends when told or when the tray is
+gone (`tests/Ghostclip.Worker.Tests`, skipped unless `GHOSTCLIP_WORKER_EXE` points
+to it).
+
 Building the installer and the minimal FFmpeg is described in
 [docs/releasing.md](docs/releasing.md).
 

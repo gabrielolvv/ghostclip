@@ -8,5 +8,6 @@
     <Project Path="tests/Ghostclip.Core.Tests/Ghostclip.Core.Tests.csproj" />
     <Project Path="tests/Ghostclip.Integration.Tests/Ghostclip.Integration.Tests.csproj" />
     <Project Path="tests/Ghostclip.Page.Tests/Ghostclip.Page.Tests.csproj" />
+    <Project Path="tests/Ghostclip.Worker.Tests/Ghostclip.Worker.Tests.csproj" />
   </Folder>
 </Solution>

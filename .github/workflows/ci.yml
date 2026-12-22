@@ -70,3 +70,10 @@ jobs:
         env:
           GHOSTCLIP_FFMPEG_DIR: ${{ github.workspace }}\tools\ffmpeg-min
         run: dotnet test --project tests/Ghostclip.Integration.Tests -c Release --no-build
+
+      # The recorder's own process, over its pipe. With no GPU it can't record; it can start, answer, clean up and end.
+      - name: Recorder process tests
+        env:
+          GHOSTCLIP_WORKER_EXE: ${{ github.workspace }}\artifacts\bin\Release\Ghostclip.Worker.exe
+          GHOSTCLIP_FFMPEG_DIR: ${{ github.workspace }}\tools\ffmpeg-min
+        run: dotnet test --project tests/Ghostclip.Worker.Tests -c Release --no-build
