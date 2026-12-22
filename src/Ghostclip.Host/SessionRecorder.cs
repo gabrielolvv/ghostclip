@@ -97,7 +97,7 @@ internal sealed class SessionRecorder : IDisposable
         }
         _bookmarks.Add(Math.Round(at, 1));
         // A full disk must not cost the clip being saved along with the bookmark.
-        TryWrite(() => File.WriteAllLines(Path.Combine(dir, ClipSaver.BookmarksFile), _bookmarks.Select(b => b.ToString(CultureInfo.InvariantCulture))));
+        TryWrite(() => File.WriteAllLines(Path.Combine(dir, PendingClip.BookmarksFile), _bookmarks.Select(b => b.ToString(CultureInfo.InvariantCulture))));
         _log.Information("Bookmark at {Seconds:0.0} s", at);
     }
 
@@ -211,8 +211,8 @@ internal sealed class SessionRecorder : IDisposable
         if (!added) return;
         TryWrite(() =>
         {
-            File.WriteAllText(Path.Combine(dir, ClipSaver.ListFile), FfmpegArgs.ConcatList(_linked.Select(SegmentRing.FileName)));
-            File.WriteAllLines(Path.Combine(dir, ClipSaver.MetaFile),
+            File.WriteAllText(Path.Combine(dir, PendingClip.ListFile), FfmpegArgs.ConcatList(_linked.Select(SegmentRing.FileName)));
+            File.WriteAllLines(Path.Combine(dir, PendingClip.MetaFile),
             [
                 _game, _partStartedLocal.ToString("o", CultureInfo.InvariantCulture),
                 (_audio?.AudioLeadMs ?? 0).ToString(CultureInfo.InvariantCulture), string.Join('|', _audio?.AudioTitles ?? []),

@@ -25,9 +25,6 @@ internal sealed record ClipSnapshot(string Dir, string Game, DateTime Time, int 
 /// </summary>
 internal sealed class ClipSaver(GhostclipPaths paths, Func<GhostclipConfig> config, ILogger log)
 {
-    internal const string ListFile = "list.ffconcat";
-    internal const string MetaFile = "clip.txt";
-    internal const string BookmarksFile = "bookmarks.txt";
     private readonly SemaphoreSlim _remuxGate = new(1, 1);
 
     /// <param name="seconds">How much goes in; null is the length set for the game.</param>
@@ -67,8 +64,8 @@ internal sealed class ClipSaver(GhostclipPaths paths, Func<GhostclipConfig> conf
         var lead = session?.AudioLeadMs ?? 0;
         var titles = session?.AudioTitles;
 
-        File.WriteAllText(Path.Combine(dir, ListFile), FfmpegArgs.ConcatList(names));
-        File.WriteAllLines(Path.Combine(dir, MetaFile),
+        File.WriteAllText(Path.Combine(dir, PendingClip.ListFile), FfmpegArgs.ConcatList(names));
+        File.WriteAllLines(Path.Combine(dir, PendingClip.MetaFile),
             [game, now.ToString("o", CultureInfo.InvariantCulture), lead.ToString(CultureInfo.InvariantCulture), string.Join('|', titles ?? [])]);
         var snapshot = new ClipSnapshot(dir, game, now, names.Count, plan.EstimatedSeconds, lead, titles, sw.Elapsed);
         log.Information("Snapshot of {Segments} segments (~{Seconds:0} s) for {Game} in {Ms} ms",
@@ -91,7 +88,7 @@ internal sealed class ClipSaver(GhostclipPaths paths, Func<GhostclipConfig> conf
             // Written under a temporary name, so the library never lists a half-written clip.
             // Stream copy runs far faster than real time; a long session gets a second per segment.
             var timeout = TimeSpan.FromSeconds(Math.Max(120, snapshot.Segments));
-            var result = await ProcessRunner.RunAsync(ffmpeg, FfmpegArgs.Remux(Path.Combine(snapshot.Dir, ListFile), PartFile.For(output), snapshot.AudioLeadMs, snapshot.AudioTitles),
+            var result = await ProcessRunner.RunAsync(ffmpeg, FfmpegArgs.Remux(Path.Combine(snapshot.Dir, PendingClip.ListFile), PartFile.For(output), snapshot.AudioLeadMs, snapshot.AudioTitles),
                 timeout, ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
             if (!result.Succeeded)
             {
@@ -116,7 +113,7 @@ internal sealed class ClipSaver(GhostclipPaths paths, Func<GhostclipConfig> conf
             // next start, even if a file in it can't be deleted yet.
             try
             {
-                File.Delete(Path.Combine(snapshot.Dir, MetaFile));
+                File.Delete(Path.Combine(snapshot.Dir, PendingClip.MetaFile));
                 Directory.Delete(snapshot.Dir, recursive: true);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -165,33 +162,24 @@ internal sealed class ClipSaver(GhostclipPaths paths, Func<GhostclipConfig> conf
             .Distinct(StringComparer.OrdinalIgnoreCase).Where(Directory.Exists);
         foreach (var dir in folders.SelectMany(Directory.EnumerateDirectories))
         {
-            var meta = Path.Combine(dir, MetaFile);
-            if (!File.Exists(meta) || !File.Exists(Path.Combine(dir, ListFile)))
+            try
             {
+                if (PendingClip.Read(dir) is { } clip)
+                {
+                    result.Add(new ClipSnapshot(dir, clip.Game, clip.Time, clip.Segments, clip.Segments * GhostclipConfig.SegmentSeconds,
+                        clip.AudioLeadMs, clip.AudioTitles, TimeSpan.Zero, clip.Bookmarks));
+                    continue;
+                }
                 // Interrupted mid-snapshot, or saved already: nothing to do but clear it away.
-                try { Directory.Delete(dir, recursive: true); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.Debug("Could not remove {Dir}: {Error}", dir, ex.Message); }
-                continue;
+                Directory.Delete(dir, recursive: true);
             }
-            var lines = File.ReadAllLines(meta);
-            var time = lines.Length > 1 && DateTime.TryParse(lines[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var t) ? t : Directory.GetCreationTime(dir);
-            var segments = Directory.GetFiles(dir, "seg_*.ts").Length;
-            var lead = lines.Length > 2 && int.TryParse(lines[2], CultureInfo.InvariantCulture, out var l) ? l : 0;
-            var titles = lines.Length > 3 && lines[3].Length > 0 ? lines[3].Split('|') : null;
-            result.Add(new ClipSnapshot(dir, lines.Length > 0 ? lines[0] : ClipNaming.FallbackGame, time, segments,
-                segments * GhostclipConfig.SegmentSeconds, lead, titles, TimeSpan.Zero, ReadBookmarks(dir)));
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Left for the next start, without keeping the others from being saved now.
+                log.Warning("Could not look at the pending clip in {Dir}: {Error}", dir, ex.Message);
+            }
         }
         return result;
-    }
-
-    // A session's bookmarks, one offset in seconds per line; a crash mid-session keeps them.
-    internal static IReadOnlyList<double>? ReadBookmarks(string dir)
-    {
-        var file = Path.Combine(dir, BookmarksFile);
-        if (!File.Exists(file)) return null;
-        return File.ReadAllLines(file)
-            .Select(l => double.TryParse(l, NumberStyles.Float, CultureInfo.InvariantCulture, out var s) ? s : -1)
-            .Where(s => s >= 0).ToList();
     }
 
     internal bool LinkOrCopy(string source, string target)

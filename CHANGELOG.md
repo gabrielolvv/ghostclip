@@ -18,6 +18,15 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   or on its card when sorted by size; the list of keys on ?; and the language changing at
   once, with a setting being edited left as it is.
 
+### Fixed
+
+- A session recording is no longer lost when Windows crashes or the power goes in the
+  middle of it and takes the list of its segments with it, emptied or cut short as it was
+  being written. Ghostclip handed FFmpeg that list on every start, and it was refused each
+  time, or saved only the beginning. The list is now made again from the segments, which
+  are the recording itself; with its details lost too, it's saved under Desktop.
+- One pending clip that can't be read no longer keeps the others from being saved.
+
 ## 0.8.42
 
 ### Changed

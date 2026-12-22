@@ -136,6 +136,35 @@ public class SaveTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_session_whose_list_a_crash_damaged_is_saved_whole(bool zeros)
+    {
+        Ff.SkipWithout();
+        var dir = Ff.Temp();
+        try
+        {
+            // As a crash of Windows mid-session leaves it: the segments, their details, and a list emptied as it was rewritten.
+            var pending = Path.Combine(dir, "pending");
+            await Ff.SegmentsAsync(pending, 100);
+            var list = Path.Combine(pending, PendingClip.ListFile);
+            await File.WriteAllBytesAsync(list, new byte[zeros ? 90 : 0], TestContext.Current.CancellationToken);
+            await File.WriteAllLinesAsync(Path.Combine(pending, PendingClip.MetaFile), ["G", "2026-12-22T13:00:00.0000000", "0", "Game|Microphone"],
+                TestContext.Current.CancellationToken);
+
+            var clip = PendingClip.Read(pending)!;
+            var output = Path.Combine(dir, "clip.mp4");
+            await Ff.RunAsync(FfmpegArgs.Remux(list, output, clip.AudioLeadMs, clip.AudioTitles));
+            Assert.InRange(await Ff.DurationAsync(output), 5.9, 6.1);
+            Assert.Equal(["Game", "Microphone"], (await Ff.StreamInfoAsync(output)).Skip(1).Select(s => s.Name));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
     [Fact]
     public async Task An_audio_lead_moves_the_sound_earlier_and_keeps_the_picture()
     {
