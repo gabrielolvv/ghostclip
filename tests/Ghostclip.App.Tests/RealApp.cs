@@ -75,11 +75,14 @@ internal sealed class RealApp : IAsyncDisposable
         return process.ExitCode;
     }
 
-    /// <summary>What the installer does before an update or an uninstall.</summary>
+    /// <summary>What the installer does before an update or an uninstall. No recorder may start on the way out.</summary>
     public async Task<int> ExitTrayAsync()
     {
+        var before = RecordersStarted();
+        var waited = Stopwatch.StartNew();
         using (var exit = EventWaitHandle.OpenExisting(ExitEvent)) exit.Set();
         await ExitedAsync(_tray!, "the tray");
+        Assert.True(RecordersStarted() == before, $"exiting took {waited.Elapsed.TotalSeconds:0.0} s and started a recorder again. {Logs()}");
         return _tray!.ExitCode;
     }
 
@@ -142,7 +145,7 @@ internal sealed class RealApp : IAsyncDisposable
                 seen = ex.Message;
             }
             return seen.Contains(home, StringComparison.Ordinal);
-        }, () => $"the library's page never loaded: {seen} ({Process.GetProcessesByName("msedgewebview2").Length} WebView2 processes)");
+        }, () => $"the library's page never loaded: {seen} (administrator: {Environment.IsPrivilegedProcess}). WebView2: {WebViewCommandLines()}");
         var browser = await playwright.Chromium.ConnectOverCDPAsync($"http://127.0.0.1:{port}");
         var page = browser.Contexts.SelectMany(c => c.Pages).Single(p => p.Url.StartsWith(home, StringComparison.Ordinal));
         return (window, page);
@@ -189,11 +192,30 @@ internal sealed class RealApp : IAsyncDisposable
         }
     }
 
+    // How WebView2 was started, for a failure in CI to say why.
+    private static string WebViewCommandLines()
+    {
+        using var ps = Process.Start(new ProcessStartInfo("powershell",
+            ["-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object { $_.CommandLine -notmatch '--type=' } | ForEach-Object CommandLine"])
+            { RedirectStandardOutput = true, CreateNoWindow = true })!;
+        var text = ps.StandardOutput.ReadToEnd();
+        ps.WaitForExit();
+        return text;
+    }
+
     private static int FreePort()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    private static int RecordersStarted() => Directory.GetFiles(Paths.LogsDir, "host-*.log").Sum(f => ReadShared(f).Split("Worker started").Length - 1);
+
+    private static string ReadShared(string file)
+    {
+        using var reader = new StreamReader(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        return reader.ReadToEnd();
     }
 
     // The end of what each process logged, for a failure in CI to say why.
@@ -202,8 +224,7 @@ internal sealed class RealApp : IAsyncDisposable
         var text = new System.Text.StringBuilder();
         foreach (var file in new DirectoryInfo(Paths.LogsDir).EnumerateFiles("*.log"))
         {
-            using var reader = new StreamReader(new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
-            text.AppendLine().AppendLine(file.Name).AppendJoin(Environment.NewLine, reader.ReadToEnd().Split(Environment.NewLine).TakeLast(25));
+            text.AppendLine().AppendLine(file.Name).AppendJoin(Environment.NewLine, ReadShared(file.FullName).Split(Environment.NewLine).TakeLast(25));
         }
         return text.ToString();
     }
