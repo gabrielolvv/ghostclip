@@ -13,6 +13,10 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   arrows seek 5 s or 1 s with Shift and a frame with comma and period, within the clip; the
   speed keys stop at the ends while the button goes round, and a new clip starts at 1x; and
   volume and mute are remembered, with the volume turned up unmuting.
+- And what the library says at a glance: with no clips, which key saves one as this
+  keyboard prints it; the count and the size of what's shown; the day each clip is under,
+  or on its card when sorted by size; the list of keys on ?; and the language changing at
+  once, with a setting being edited left as it is.
 
 ## 0.8.42
 
