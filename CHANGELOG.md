@@ -20,6 +20,13 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   tray, which so never started it again. A full disk could do it, even once it had room
   again. It now ends, says so and is started again, and a note of the audio's timing that
   can't be written no longer ends it.
+- Sound that Windows refuses no longer ends the recording. With the microphone on in
+  Ghostclip and turned off for desktop apps in Windows' privacy settings, the error was of
+  a kind nobody expected and took the recorder down with it, again on every restart: no
+  clip at all, rather than one with a silent microphone. The same goes for recording only
+  the game's sound on a Windows that can't, which now falls back to all of it.
+- Nor does the recorder stay stopped after Windows refuses once to start it, as when an
+  antivirus holds the file, or after it dies in the middle of a message to the tray.
 - Deleting the old parts of the replay buffer no longer stops for good after one failure,
   as with a file an antivirus holds. The buffer would grow, about 9 GB an hour, until
   the disk was full.

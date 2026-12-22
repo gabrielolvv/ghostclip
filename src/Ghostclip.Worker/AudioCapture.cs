@@ -305,7 +305,8 @@ internal sealed class AudioCapture : IDisposable
                 var got = capture is not null && Drain(capture);
                 PadToClock(got);
             }
-            catch (Exception ex) when (ex is COMException or InvalidCastException)
+            // Any error at all: one let through on this thread would end the process, and the picture with the sound.
+            catch (Exception ex)
             {
                 Close(ref client, ref capture);
                 retryAt = now + Stopwatch.Frequency / 2;

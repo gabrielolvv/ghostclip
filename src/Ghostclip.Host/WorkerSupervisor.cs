@@ -82,38 +82,30 @@ internal sealed class WorkerSupervisor(ILogger log) : IAsyncDisposable
         }
     }
 
-    private async Task LoopAsync(CancellationToken ct)
+    private Task LoopAsync(CancellationToken ct)
     {
         var exe = Path.Combine(AppContext.BaseDirectory, "Ghostclip.Worker.exe");
-        var backoff = TimeSpan.FromSeconds(1);
-        while (!ct.IsCancellationRequested)
+        string? told = null;
+        return Supervision.KeepRunningAsync(async () =>
         {
             if (!File.Exists(exe))
             {
-                ErrorReported?.Invoke(L($"The capture worker is missing ({exe}). Reinstall Ghostclip.",
-                    $"O processo de captura não foi encontrado ({exe}). Reinstale o Ghostclip.", $"No se encontró el proceso de captura ({exe}). Reinstala Ghostclip."), true);
-                return;
+                throw new InvalidOperationException(L($"The capture worker is missing ({exe}). Reinstall Ghostclip.",
+                    $"O processo de captura não foi encontrado ({exe}). Reinstale o Ghostclip.", $"No se encontró el proceso de captura ({exe}). Reinstala Ghostclip."));
             }
-
-            var started = Stopwatch.StartNew();
-            await RunWorkerOnceAsync(exe, ct).ConfigureAwait(false);
-            if (ct.IsCancellationRequested) break;
-
-            if (started.Elapsed > TimeSpan.FromMinutes(1)) backoff = TimeSpan.FromSeconds(1);
-            log.Warning("Worker ended after {Seconds:0} s; restarting in {Delay} s", started.Elapsed.TotalSeconds, backoff.TotalSeconds);
-            try
-            {
-                await Task.Delay(backoff, ct).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-            backoff = TimeSpan.FromTicks(Math.Min(backoff.Ticks * 2, MaxBackoff.Ticks));
-        }
+            await RunWorkerOnceAsync(exe, () => told = null, ct).ConfigureAwait(false);
+        }, TimeSpan.FromSeconds(1), MaxBackoff, TimeSpan.FromMinutes(1), (error, wait) =>
+        {
+            log.Warning("Worker ended ({Error}); restarting in {Delay} s", error?.Message ?? "by itself", wait.TotalSeconds);
+            StatusChanged?.Invoke(new WorkerStatus { State = WorkerState.Restarting });
+            // Once, not on every try: it can last, as when an antivirus took the file.
+            if (error is null || error.Message == told) return;
+            told = error.Message;
+            ErrorReported?.Invoke(error.Message, true);
+        }, ct);
     }
 
-    private async Task RunWorkerOnceAsync(string exe, CancellationToken ct)
+    private async Task RunWorkerOnceAsync(string exe, Action started, CancellationToken ct)
     {
         var name = $"ghostclip-{Environment.ProcessId}-{Guid.NewGuid():N}";
         await using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
@@ -121,12 +113,7 @@ internal sealed class WorkerSupervisor(ILogger log) : IAsyncDisposable
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true };
         psi.ArgumentList.Add("--pipe");
         psi.ArgumentList.Add(name);
-        using var process = Process.Start(psi);
-        if (process is null)
-        {
-            log.Error("Could not start the worker");
-            return;
-        }
+        using var process = StartWorker(psi);
         _process = process;
         log.Information("Worker started (pid {Pid})", process.Id);
 
@@ -147,6 +134,7 @@ internal sealed class WorkerSupervisor(ILogger log) : IAsyncDisposable
             var microphone = _microphone;
             await channel.SendAsync(microphone, ct).ConfigureAwait(false);
             _channel = channel;
+            started();
             // A press while this worker connected went nowhere: it must not stay unheard.
             if (!ReferenceEquals(microphone, _microphone)) await channel.SendAsync(_microphone, ct).ConfigureAwait(false);
             if (!ReferenceEquals(pause, _pause)) await channel.SendAsync(_pause, ct).ConfigureAwait(false);
@@ -203,7 +191,20 @@ internal sealed class WorkerSupervisor(ILogger log) : IAsyncDisposable
             if (!ct.IsCancellationRequested) Kill(process);
             _process = null;
         }
-        StatusChanged?.Invoke(new WorkerStatus { State = WorkerState.Restarting });
+    }
+
+    // Windows can refuse for a moment, as when an antivirus is looking at the file: said, and tried again.
+    private static Process StartWorker(ProcessStartInfo psi)
+    {
+        try
+        {
+            return Process.Start(psi) ?? throw new InvalidOperationException(L("Could not start the recorder.", "Não foi possível iniciar o gravador.", "No se pudo iniciar la grabadora."));
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            var reason = new System.ComponentModel.Win32Exception(ex.NativeErrorCode).Message;
+            throw new InvalidOperationException(L($"Could not start the recorder: {reason}", $"Não foi possível iniciar o gravador: {reason}", $"No se pudo iniciar la grabadora: {reason}"), ex);
+        }
     }
 
     /// <summary>Asks the worker to stop cleanly, then kills it if it doesn't.</summary>

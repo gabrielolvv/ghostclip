@@ -114,7 +114,10 @@ public sealed class IpcChannel : IAsyncDisposable
         }
     }
 
-    /// <summary>The next message, or null when the other side closed the pipe.</summary>
+    /// <summary>
+    /// The next message, or null when the other side closed the pipe. One that can't be read, as when the other side died
+    /// in the middle of it, is an <see cref="IOException"/>: the pipe broke.
+    /// </summary>
     public async Task<IpcMessage?> ReceiveAsync(CancellationToken ct = default)
     {
         while (true)
@@ -122,8 +125,14 @@ public sealed class IpcChannel : IAsyncDisposable
             var line = await _reader.ReadLineAsync(ct).ConfigureAwait(false);
             if (line is null) return null;
             if (line.Length == 0) continue;
-            return JsonSerializer.Deserialize(line, CoreJson.Default.IpcMessage)
-                ?? throw new JsonException("Empty IPC message.");
+            try
+            {
+                return JsonSerializer.Deserialize(line, CoreJson.Default.IpcMessage) ?? throw new JsonException("Empty IPC message.");
+            }
+            catch (JsonException ex)
+            {
+                throw new IOException($"A message that can't be read: {ex.Message}", ex);
+            }
         }
     }
 

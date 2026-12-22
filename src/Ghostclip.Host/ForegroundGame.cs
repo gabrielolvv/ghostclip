@@ -113,7 +113,7 @@ internal static class ForegroundGame
             using var p = Process.GetProcessById((int)pid);
             return GameNameResolver.Resolve(p.ProcessName, null, null);
         }
-        catch (ArgumentException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             return ClipNaming.FallbackGame;
         }

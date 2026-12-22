@@ -1,3 +1,4 @@
+using Ghostclip.Core;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 
@@ -225,10 +226,7 @@ internal static partial class Wasapi
         if (com is ComObject c) c.FinalRelease();
     }
 
-    public static void Check(int hr)
-    {
-        if (hr < 0) Marshal.ThrowExceptionForHR(hr);
-    }
+    public static void Check(int hr) => HResult.Check(hr);
 
     private static T Wrap<T>(nint ptr) where T : class
     {

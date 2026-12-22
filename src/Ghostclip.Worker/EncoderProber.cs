@@ -61,7 +61,7 @@ internal sealed class EncoderProber(GhostclipPaths paths, ILogger log)
             using var stream = File.OpenRead(paths.ProbeFile);
             return JsonSerializer.Deserialize(stream, CoreJson.Default.ProbeCache);
         }
-        catch (Exception ex) when (ex is JsonException or IOException)
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
             log.Warning("Ignoring unreadable probe cache: {Error}", ex.Message);
             return null;
@@ -75,7 +75,7 @@ internal sealed class EncoderProber(GhostclipPaths paths, ILogger log)
             using var stream = File.Create(paths.ProbeFile);
             JsonSerializer.Serialize(stream, cache, CoreJson.Indented.ProbeCache);
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             log.Warning("Could not save the probe cache: {Error}", ex.Message);
         }

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Ghostclip.Core;
 
 /// <summary>Keeps a process's background work from ending without anyone noticing.</summary>
@@ -43,6 +45,42 @@ public static class Supervision
         catch (OperationCanceledException)
         {
             // Stopped because the work ended.
+        }
+    }
+
+    /// <summary>
+    /// Runs <paramref name="run"/> again every time it ends, whether by itself or with an error, until told to stop. The
+    /// wait before the next doubles from <paramref name="first"/> to <paramref name="most"/>, and starts over after a run
+    /// longer than <paramref name="settled"/>. <paramref name="ended"/> hears what ended it and how long the wait is.
+    /// </summary>
+    public static async Task KeepRunningAsync(Func<Task> run, TimeSpan first, TimeSpan most, TimeSpan settled,
+        Action<Exception?, TimeSpan> ended, CancellationToken ct)
+    {
+        var wait = first;
+        while (!ct.IsCancellationRequested)
+        {
+            var started = Stopwatch.StartNew();
+            Exception? error = null;
+            try
+            {
+                await run().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                error = ex;
+            }
+            if (ct.IsCancellationRequested) return;
+            if (started.Elapsed > settled) wait = first;
+            ended(error, wait);
+            try
+            {
+                await Task.Delay(wait, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            wait = TimeSpan.FromTicks(Math.Min(wait.Ticks * 2, most.Ticks));
         }
     }
 }
