@@ -15,6 +15,12 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
 - Deleting the old parts of the replay buffer no longer stops for good after one failure,
   as with a file an antivirus holds. The buffer would grow, about 9 GB an hour, until
   the disk was full.
+- Two copies of the same clip made at once, as Save trim while the bookmarks' clips are
+  still being cut from a session, no longer write the same file, which left only one.
+- Trimming a long part of a session no longer gives up after two minutes, too few for an
+  hour of it on a hard disk.
+- A clip that can't be saved because Windows won't start FFmpeg, as when an antivirus holds
+  it, now says so. It was kept for the next start, but nothing told you.
 
 ## 0.8.43
 

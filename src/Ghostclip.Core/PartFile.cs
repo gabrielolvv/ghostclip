@@ -8,6 +8,12 @@ public static class PartFile
 {
     public static string For(string output) => output + ".part";
 
+    /// <summary>
+    /// Whether <paramref name="output"/> is there or being made. Two copies of a clip under one name would write the same
+    /// part file, and only one of them would be left.
+    /// </summary>
+    public static bool IsTaken(string output) => File.Exists(output) || File.Exists(For(output));
+
     /// <summary>Moves the finished part file to <paramref name="output"/>. Never replaces an existing file.</summary>
     public static void Commit(string output) => File.Move(For(output), output, overwrite: false);
 

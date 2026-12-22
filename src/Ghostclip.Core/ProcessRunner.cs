@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 
 namespace Ghostclip.Core;
@@ -12,7 +13,10 @@ public sealed record ProcessResult(int ExitCode, string StdOut, string StdErr, T
         (TimedOut ? "timed out" : $"exit code {ExitCode}");
 }
 
-/// <summary>Runs a short-lived tool (probe, remux) and collects its output.</summary>
+/// <summary>
+/// Runs a short-lived tool (probe, remux) and collects its output. One Windows won't start, as when an antivirus holds
+/// it, is an <see cref="InvalidOperationException"/> that says so, like the other failures people are told about.
+/// </summary>
 public static class ProcessRunner
 {
     public static async Task<ProcessResult> RunAsync(
@@ -34,10 +38,10 @@ public static class ProcessRunner
         foreach (var arg in args) psi.ArgumentList.Add(arg);
 
         var sw = Stopwatch.StartNew();
-        using var process = Process.Start(psi) ?? throw new InvalidOperationException(UiText.L($"Could not start {exe}.", $"Não foi possível iniciar {exe}.", $"No se pudo iniciar {exe}."));
+        using var process = Start(psi);
         if (priority != ProcessPriorityClass.Normal)
         {
-            try { process.PriorityClass = priority; } catch (InvalidOperationException) { /* already exited */ }
+            try { process.PriorityClass = priority; } catch (Exception ex) when (ex is InvalidOperationException or Win32Exception) { /* already exited */ }
         }
         var stdout = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
         var stderr = process.StandardError.ReadToEndAsync(CancellationToken.None);
@@ -57,5 +61,20 @@ public static class ProcessRunner
             timedOut = true;
         }
         return new ProcessResult(process.ExitCode, await stdout.ConfigureAwait(false), await stderr.ConfigureAwait(false), sw.Elapsed, timedOut);
+    }
+
+    private static Process Start(ProcessStartInfo psi)
+    {
+        var name = Path.GetFileName(psi.FileName);
+        try
+        {
+            return Process.Start(psi) ?? throw new InvalidOperationException(UiText.L($"Could not start {name}.", $"Não foi possível iniciar {name}.", $"No se pudo iniciar {name}."));
+        }
+        catch (Win32Exception ex)
+        {
+            // Windows' own words for the code: the exception's message goes on about paths.
+            var reason = new Win32Exception(ex.NativeErrorCode).Message;
+            throw new InvalidOperationException(UiText.L($"Could not start {name}: {reason}", $"Não foi possível iniciar {name}: {reason}", $"No se pudo iniciar {name}: {reason}"), ex);
+        }
     }
 }
