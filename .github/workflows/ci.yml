@@ -83,4 +83,8 @@ jobs:
         env:
           GHOSTCLIP_APP_EXE: ${{ github.workspace }}\artifacts\bin\Release\Ghostclip.exe
           GHOSTCLIP_FFMPEG_DIR: ${{ github.workspace }}\tools\ffmpeg-min
-        run: dotnet test --project tests/Ghostclip.App.Tests -c Release --no-build
+          GHOSTCLIP_WEBVIEW_PORT: 9333
+        # How the tests reach the page. The runner is an administrator, for whom WebView2 ignores its environment variable.
+        run: |
+          reg add "HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments" /v Ghostclip.exe /d "--remote-debugging-port=$env:GHOSTCLIP_WEBVIEW_PORT" /f
+          dotnet test --project tests/Ghostclip.App.Tests -c Release --no-build

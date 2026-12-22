@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Net;
-using System.Net.Sockets;
 using Ghostclip.Core;
 using Microsoft.Playwright;
 
@@ -127,8 +125,9 @@ internal sealed class RealApp : IAsyncDisposable
     /// <summary>The library's window, and the page inside it as WebView2 shows it, with the app answering.</summary>
     public async Task<(Process Window, IPage Page)> OpenLibraryAsync(IPlaywright playwright)
     {
-        var port = FreePort();
-        var window = Start(["--library"], ("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", $"--remote-debugging-port={port}"));
+        var port = Environment.GetEnvironmentVariable("GHOSTCLIP_WEBVIEW_PORT");
+        Assert.False(string.IsNullOrEmpty(port), "GHOSTCLIP_WEBVIEW_PORT isn't set");
+        var window = Start(["--library"]);
         // Looked for from outside first: connecting while WebView2 still starts, and letting go of it, can end it.
         var home = "https://" + LibraryOrigin.AppHost + "/";
         var seen = "nothing";
@@ -171,11 +170,9 @@ internal sealed class RealApp : IAsyncDisposable
         }
     }
 
-    private Process Start(string[] args, params (string Name, string Value)[] environment)
+    private Process Start(string[] args)
     {
-        var start = new ProcessStartInfo(Exe!, args) { UseShellExecute = false };
-        foreach (var (name, value) in environment) start.Environment[name] = value;
-        var process = Process.Start(start)!;
+        var process = Process.Start(new ProcessStartInfo(Exe!, args) { UseShellExecute = false })!;
         _processes.Add(process);
         return process;
     }
@@ -201,13 +198,6 @@ internal sealed class RealApp : IAsyncDisposable
         var text = ps.StandardOutput.ReadToEnd();
         ps.WaitForExit();
         return text;
-    }
-
-    private static int FreePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
     private static int RecordersStarted() => Directory.GetFiles(Paths.LogsDir, "host-*.log").Sum(f => ReadShared(f).Split("Worker started").Length - 1);
