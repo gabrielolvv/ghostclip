@@ -115,8 +115,10 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
         SetLogLevel(_config.LogLevel);
         DeleteStaleSegments();
 
-        using var heartbeat = Task.Run(() => HeartbeatAsync(ct), ct);
-        using var janitor = Task.Run(() => JanitorAsync(ct), ct);
+        _ = Task.Run(() => HeartbeatAsync(ct), ct);
+        // Rotation. If it ended, the buffer would grow until the disk is full.
+        _ = Task.Run(() => Supervision.RepeatAsync(TimeSpan.FromSeconds(1), RotateBuffer,
+            ex => _log.Warning("Could not clean the replay buffer; trying again every second: {Error}", ex.Message), ct), ct);
 
         var forceProbe = false;
         var quickFailures = 0;
@@ -287,6 +289,7 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
 
         var nextConfig = _configs.NextAsync(ct);
         var syncMeasured = first is null;
+        var syncFailed = false;
         while (true)
         {
             var pauseChanged = _pause.Changed;
@@ -302,9 +305,18 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
             if (!syncMeasured && _runner.FirstSample is { } sample && first!.StreamStartTicks is var audioStart and > 0)
             {
                 var lead = AudioSync.MeasureLeadMs((sample.Ticks - audioStart) / (double)Stopwatch.Frequency, sample.Frames, settings.Fps);
-                AudioSync.Write(BufferDir, new RecordingSession(start, lead, titles.Count > 1 ? titles.ToArray() : null));
-                _log.Information("Audio stream started {Lead} ms before video; saves will compensate", lead);
-                syncMeasured = true;
+                try
+                {
+                    AudioSync.Write(BufferDir, new RecordingSession(start, lead, titles.Count > 1 ? titles.ToArray() : null));
+                    _log.Information("Audio stream started {Lead} ms before video; saves will compensate", lead);
+                    syncMeasured = true;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // A full disk, or a file held for a moment: recording goes on, and the next second tries again.
+                    if (!syncFailed) _log.Warning("Could not note the audio's lead of {Lead} ms yet: {Error}", lead, ex.Message);
+                    syncFailed = true;
+                }
             }
 
             if (done == _runner.Exited)
@@ -517,20 +529,16 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
     }
 
     // Rotation: keeps a clip's worth of segments plus slack, deletes the rest.
-    private async Task JanitorAsync(CancellationToken ct)
+    private void RotateBuffer()
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
-        while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
+        // The longest clip any game profile can ask for.
+        var keep = SegmentRing.KeepCount(_config.MaxClipSeconds, GhostclipConfig.SegmentSeconds);
+        var segments = SegmentRing.Scan(BufferDir);
+        DeleteSegments(SegmentRing.SelectForDeletion(segments, keep));
+        var oldest = segments.Count > keep ? segments[^keep].Sequence : segments.FirstOrDefault().Sequence;
+        foreach (var session in AudioSync.SelectObsolete(AudioSync.Scan(BufferDir), oldest))
         {
-            // The longest clip any game profile can ask for.
-            var keep = SegmentRing.KeepCount(_config.MaxClipSeconds, GhostclipConfig.SegmentSeconds);
-            var segments = SegmentRing.Scan(BufferDir);
-            DeleteSegments(SegmentRing.SelectForDeletion(segments, keep));
-            var oldest = segments.Count > keep ? segments[^keep].Sequence : segments.FirstOrDefault().Sequence;
-            foreach (var session in AudioSync.SelectObsolete(AudioSync.Scan(BufferDir), oldest))
-            {
-                AudioSync.Delete(BufferDir, session);
-            }
+            AudioSync.Delete(BufferDir, session);
         }
     }
 

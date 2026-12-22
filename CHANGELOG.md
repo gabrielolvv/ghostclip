@@ -3,6 +3,19 @@
 Each release's section here becomes its notes on GitHub Releases and in the
 update prompt (`build/release.ps1` refuses to pack a version without one).
 
+## Unreleased
+
+### Fixed
+
+- The recorder could stop and stay stopped until Ghostclip was opened again, with nothing
+  said: when recording ended with an unexpected error, its process went on answering the
+  tray, which so never started it again. A full disk could do it, even once it had room
+  again. It now ends, says so and is started again, and a note of the audio's timing that
+  can't be written no longer ends it.
+- Deleting the old parts of the replay buffer no longer stops for good after one failure,
+  as with a file an antivirus holds. The buffer would grow, about 9 GB an hour, until
+  the disk was full.
+
 ## 0.8.43
 
 ### Fixed
