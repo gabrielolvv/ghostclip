@@ -181,6 +181,11 @@ dotnet test --project tests/Ghostclip.Integration.Tests
 Os testes da página da biblioteca a rodam no Edge, que é o motor do WebView2, com um
 substituto do app: `dotnet test --project tests/Ghostclip.Page.Tests`.
 
+O processo do gravador é testado no CI, que não tem placa de vídeo: se ele inicia,
+diz por que não pode gravar, mantém o buffer limpo e termina quando mandado ou quando
+a bandeja some (`tests/Ghostclip.Worker.Tests`, pulado se `GHOSTCLIP_WORKER_EXE` não
+apontar para ele).
+
 Como gerar o instalador e o FFmpeg mínimo está em [docs/releasing.md](docs/releasing.md).
 
 ## Uso
