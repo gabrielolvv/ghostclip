@@ -27,6 +27,9 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
   the game's sound on a Windows that can't, which now falls back to all of it.
 - Nor does the recorder stay stopped after Windows refuses once to start it, as when an
   antivirus holds the file, or after it dies in the middle of a message to the tray.
+- Exiting is quick, and no longer starts the recorder again on the way out. The tray took
+  its recorder ending for a failure, started another a second later and closed only after
+  five; the new one could record until then.
 - Deleting the old parts of the replay buffer no longer stops for good after one failure,
   as with a file an antivirus holds. The buffer would grow, about 9 GB an hour, until
   the disk was full.

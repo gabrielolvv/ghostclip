@@ -5,6 +5,7 @@
     <Project Path="src/Ghostclip.Worker/Ghostclip.Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Ghostclip.App.Tests/Ghostclip.App.Tests.csproj" />
     <Project Path="tests/Ghostclip.Core.Tests/Ghostclip.Core.Tests.csproj" />
     <Project Path="tests/Ghostclip.Integration.Tests/Ghostclip.Integration.Tests.csproj" />
     <Project Path="tests/Ghostclip.Page.Tests/Ghostclip.Page.Tests.csproj" />
