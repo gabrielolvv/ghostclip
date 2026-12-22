@@ -58,12 +58,12 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
     /// <summary>Cuts by stream copy into Game_..._trim.mp4. Takes about as long as copying the file.</summary>
     public async Task<string> TrimAsync(string clip, double start, double end, CancellationToken ct = default)
     {
-        var output = ClipNaming.DerivedPath(clip, "trim", File.Exists);
+        var output = ClipNaming.DerivedPath(clip, "trim", PartFile.IsTaken);
         ProcessResult r;
         try
         {
             r = await ProcessRunner.RunAsync(Ffmpeg(), FfmpegArgs.Trim(clip, PartFile.For(output), start, end),
-                TimeSpan.FromMinutes(2), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
+                FfmpegArgs.CopyTimeout(end - start), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -104,7 +104,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         }
 
         var encoder = HardwareEncoder(cfg);
-        var output = ClipNaming.DerivedPath(clip, "discord", File.Exists);
+        var output = ClipNaming.DerivedPath(clip, "discord", PartFile.IsTaken);
         var size = await EncodeAsync(clip, output, plan, encoder, info.AudioTracks, tracks, volumes, denoise, fade ? length : 0, level, part, ct).ConfigureAwait(false);
         var limitBytes = limit * 1024L * 1024;
         if (size > limitBytes)
@@ -128,7 +128,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         var part = FfmpegArgs.MarkedPart(start, end, info.Duration);
         var length = part?.Length ?? info.Duration;
         var encoder = HardwareEncoder(config());
-        var output = ClipNaming.DerivedPath(clip, "vertical", File.Exists);
+        var output = ClipNaming.DerivedPath(clip, "vertical", PartFile.IsTaken);
         ProcessResult r;
         try
         {
@@ -154,7 +154,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
     public async Task<string> FrameAsync(string clip, double at, CancellationToken ct = default)
     {
         var info = await ProbeAsync(clip, ct).ConfigureAwait(false);
-        var output = ClipNaming.DerivedPath(clip, "frame", File.Exists, ".jpg");
+        var output = ClipNaming.DerivedPath(clip, "frame", PartFile.IsTaken, ".jpg");
         ProcessResult r;
         try
         {
@@ -217,7 +217,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         {
             throw new InvalidOperationException(L("There's no sound to save: this clip has none, or every track is off.", "Não há som para salvar: este clipe não tem, ou todas as faixas estão desligadas.", "No hay sonido que guardar: este clip no tiene, o todas las pistas están desactivadas."));
         }
-        var output = ClipNaming.DerivedPath(clip, "audio", File.Exists, ".m4a");
+        var output = ClipNaming.DerivedPath(clip, "audio", PartFile.IsTaken, ".m4a");
         ProcessResult r;
         try
         {
@@ -248,7 +248,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         var info = await ProbeAsync(clip, ct).ConfigureAwait(false);
         var encoder = HardwareEncoder(config());
         var (from, length) = FfmpegArgs.SlowMotionRange(start, end, info.Duration);
-        var output = ClipNaming.DerivedPath(clip, "slow", File.Exists);
+        var output = ClipNaming.DerivedPath(clip, "slow", PartFile.IsTaken);
         ProcessResult r;
         try
         {
@@ -279,7 +279,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         var info = await ProbeAsync(clip, ct).ConfigureAwait(false);
         var encoder = HardwareEncoder(config());
         var (from, length) = FfmpegArgs.FastForwardRange(start, end, info.Duration);
-        var output = ClipNaming.DerivedPath(clip, "fast", File.Exists);
+        var output = ClipNaming.DerivedPath(clip, "fast", PartFile.IsTaken);
         ProcessResult r;
         try
         {
@@ -306,7 +306,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
     {
         var info = await ProbeAsync(clip, ct).ConfigureAwait(false);
         var (from, length) = FfmpegArgs.GifRange(start, end, info.Duration);
-        var output = ClipNaming.DerivedPath(clip, "gif", File.Exists, ".gif");
+        var output = ClipNaming.DerivedPath(clip, "gif", PartFile.IsTaken, ".gif");
         ProcessResult r;
         try
         {
@@ -368,7 +368,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         }
         // A clip made elsewhere may have B-frames; Ghostclip's own have none.
         var info = await ProbeAsync(clip, ct).ConfigureAwait(false);
-        var output = ClipNaming.DerivedPath(clip, "cut", p => File.Exists(p) || File.Exists(PartFile.For(p)));
+        var output = ClipNaming.DerivedPath(clip, "cut", PartFile.IsTaken);
         var list = Path.Combine(paths.DataDir, $"cut-{Guid.NewGuid():N}.ffconcat");
         ProcessResult r;
         try
@@ -376,7 +376,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
             await File.WriteAllTextAsync(list, FfmpegArgs.CutOutList(clip, parts, CutOut.OutLead(info.BFrames, info.Fps)), ct).ConfigureAwait(false);
             // About the time it takes to copy the file, twice with faststart: a long session on a slow disk takes longer.
             r = await ProcessRunner.RunAsync(Ffmpeg(), FfmpegArgs.Join(list, PartFile.For(output)),
-                LongCopyTimeout(duration), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
+                FfmpegArgs.CopyTimeout(duration), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -407,13 +407,13 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         {
             throw new InvalidOperationException(L("Mark the part to mute first.", "Marque antes o trecho a silenciar.", "Marca antes el tramo que silenciar."));
         }
-        var output = ClipNaming.DerivedPath(clip, "muted", File.Exists);
+        var output = ClipNaming.DerivedPath(clip, "muted", PartFile.IsTaken);
         ProcessResult r;
         try
         {
             // The picture is copied and the sound is light work: about the time it takes to copy the file.
             r = await ProcessRunner.RunAsync(Ffmpeg(), FfmpegArgs.MutePart(clip, PartFile.For(output), start, Math.Min(end, info.Duration)),
-                LongCopyTimeout(info.Duration), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
+                FfmpegArgs.CopyTimeout(info.Duration), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -429,10 +429,6 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         log.Information("Muted {Start:0.0}-{End:0.0} s of {Clip}: {Output}", start, end, clip, output);
         return output;
     }
-
-    // For a copy of all of a clip, which goes at about the speed of the disk: half an hour, or as long as the clip
-    // for a session of hours.
-    private static TimeSpan LongCopyTimeout(double durationSeconds) => TimeSpan.FromSeconds(Math.Max(30 * 60, durationSeconds));
 
     /// <summary>Joins clips by stream copy into Game_..._joined.mp4 next to the oldest, in the order they were saved.</summary>
     public async Task<string> JoinAsync(IReadOnlyList<string> clips, CancellationToken ct = default)
@@ -450,7 +446,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         }
 
         // A join still running on these clips holds the .part: this one takes the next name.
-        var output = ClipNaming.DerivedPath(ordered[0], "joined", p => File.Exists(p) || File.Exists(PartFile.For(p)));
+        var output = ClipNaming.DerivedPath(ordered[0], "joined", PartFile.IsTaken);
         var list = Path.Combine(paths.DataDir, $"join-{Guid.NewGuid():N}.ffconcat");
         ProcessResult r;
         try

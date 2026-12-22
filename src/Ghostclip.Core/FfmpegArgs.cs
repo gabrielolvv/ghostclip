@@ -346,6 +346,12 @@ public static class FfmpegArgs
         return at == 0.5 ? Size : Size + Inv($":'trunc((iw-ow)*{at:0.###}/2)*2':'(ih-oh)/2'");
     }
 
+    /// <summary>
+    /// Time to copy this much of a clip, which goes at about the speed of the disk, and twice with faststart: half an
+    /// hour, or as long as it plays for a session of hours.
+    /// </summary>
+    public static TimeSpan CopyTimeout(double durationSeconds) => TimeSpan.FromSeconds(Math.Max(30 * 60, durationSeconds));
+
     /// <summary>Time for a vertical copy: a long session takes a while on the GPU at below-normal priority, with a game open.</summary>
     public static TimeSpan VerticalTimeout(double durationSeconds) => TimeSpan.FromSeconds(Math.Max(15 * 60, durationSeconds * 3));
 
