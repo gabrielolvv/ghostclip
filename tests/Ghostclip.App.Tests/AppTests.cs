@@ -20,8 +20,15 @@ public sealed class AppTests
         Assert.Single(RealApp.Recorders());
 
         Assert.Equal(0, await app.ExitTrayAsync());
-        Assert.Empty(RealApp.Recorders());
         Assert.Null(RealApp.Status);
+    }
+
+    [Fact]
+    public async Task Exiting_while_the_recorder_starts_leaves_none_behind()
+    {
+        await using var app = RealApp.Create();
+        await app.StartTrayAsync(app.Config);
+        Assert.Equal(0, await app.ExitTrayAsync(starting: true));
     }
 
     [Fact]
@@ -36,7 +43,6 @@ public sealed class AppTests
         await app.UntilAsync(() => RealApp.Recorders() is [var second] && second != first, "no new recorder was started");
         await StoppedWithoutFfmpegAsync(app);
         Assert.Equal(0, await app.ExitTrayAsync());
-        Assert.Empty(RealApp.Recorders());
     }
 
     [Fact]

@@ -15,10 +15,11 @@ internal sealed class WorkerSupervisor(ILogger log) : IAsyncDisposable
     private static readonly TimeSpan HeartbeatTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan MaxBackoff = TimeSpan.FromSeconds(30);
 
+    // Ghostclip is exiting: the worker is asked to stop and no other is started. The second is for one that doesn't.
+    private readonly CancellationTokenSource _stopping = new();
     private readonly CancellationTokenSource _cts = new();
     private volatile GhostclipConfig _config = new();
     private volatile IpcChannel? _channel;
-    private Process? _process;
     private Task? _loop;
 
     /// <summary>Raised on a thread-pool thread for every heartbeat.</summary>
@@ -102,7 +103,7 @@ internal sealed class WorkerSupervisor(ILogger log) : IAsyncDisposable
             if (error is null || error.Message == told) return;
             told = error.Message;
             ErrorReported?.Invoke(error.Message, true);
-        }, ct);
+        }, _stopping.Token);
     }
 
     private async Task RunWorkerOnceAsync(string exe, Action started, CancellationToken ct)
@@ -114,17 +115,18 @@ internal sealed class WorkerSupervisor(ILogger log) : IAsyncDisposable
         psi.ArgumentList.Add("--pipe");
         psi.ArgumentList.Add(name);
         using var process = StartWorker(psi);
-        _process = process;
         log.Information("Worker started (pid {Pid})", process.Id);
+        var connected = false;
 
         try
         {
-            using (var connect = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            using (var connect = CancellationTokenSource.CreateLinkedTokenSource(ct, _stopping.Token))
             {
                 connect.CancelAfter(TimeSpan.FromSeconds(10));
                 await server.WaitForConnectionAsync(connect.Token).ConfigureAwait(false);
             }
 
+            connected = true;
             await using var channel = new IpcChannel(server);
             // Before the config, which is what starts it recording.
             var pause = _pause;
@@ -138,6 +140,8 @@ internal sealed class WorkerSupervisor(ILogger log) : IAsyncDisposable
             // A press while this worker connected went nowhere: it must not stay unheard.
             if (!ReferenceEquals(microphone, _microphone)) await channel.SendAsync(_microphone, ct).ConfigureAwait(false);
             if (!ReferenceEquals(pause, _pause)) await channel.SendAsync(_pause, ct).ConfigureAwait(false);
+            // Nor an exit.
+            if (_stopping.IsCancellationRequested) await SendQuietlyAsync(channel, new IpcMessage { Type = IpcType.Shutdown }).ConfigureAwait(false);
 
             var lastMessage = Stopwatch.StartNew();
             using var watchdog = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -178,7 +182,7 @@ internal sealed class WorkerSupervisor(ILogger log) : IAsyncDisposable
             await watchdog.CancelAsync().ConfigureAwait(false);
             try { await watch.ConfigureAwait(false); } catch (OperationCanceledException) { }
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (!_stopping.IsCancellationRequested)
         {
             log.Warning("Worker did not connect within 10 s");
         }
@@ -188,8 +192,12 @@ internal sealed class WorkerSupervisor(ILogger log) : IAsyncDisposable
         finally
         {
             _channel = null;
-            if (!ct.IsCancellationRequested) Kill(process);
-            _process = null;
+            // Told to stop, it closes the pipe and then writes the end of its log.
+            if (connected && _stopping.IsCancellationRequested)
+            {
+                try { await process.WaitForExitAsync(ct).ConfigureAwait(false); } catch (OperationCanceledException) { }
+            }
+            Kill(process);
         }
     }
 
@@ -207,28 +215,27 @@ internal sealed class WorkerSupervisor(ILogger log) : IAsyncDisposable
         }
     }
 
-    /// <summary>Asks the worker to stop cleanly, then kills it if it doesn't.</summary>
+    /// <summary>
+    /// Asks the worker to stop cleanly, then kills it if it doesn't. The loop is told first: to it, a worker that ends is
+    /// one to start again, and it would be recording by the time Ghostclip is gone.
+    /// </summary>
     public async ValueTask DisposeAsync()
     {
-        var process = _process;
+        await _stopping.CancelAsync().ConfigureAwait(false);
         if (_channel is { } channel)
         {
             await SendQuietlyAsync(channel, new IpcMessage { Type = IpcType.Shutdown }).ConfigureAwait(false);
         }
-        if (process is not null && !process.HasExited)
+        if (_loop is not null && !await EndedAsync(_loop, TimeSpan.FromSeconds(5)).ConfigureAwait(false))
         {
-            using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            try { await process.WaitForExitAsync(wait.Token).ConfigureAwait(false); }
-            catch (OperationCanceledException) { Kill(process); }
+            log.Warning("The worker didn't stop when asked; killing it");
+            await _cts.CancelAsync().ConfigureAwait(false);
+            await EndedAsync(_loop, TimeSpan.FromSeconds(2)).ConfigureAwait(false);
         }
-        await _cts.CancelAsync().ConfigureAwait(false);
-        if (_loop is not null)
-        {
-            try { await _loop.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false); }
-            catch (Exception ex) when (ex is TimeoutException or OperationCanceledException) { }
-        }
-        _cts.Dispose();
     }
+
+    private static async Task<bool> EndedAsync(Task loop, TimeSpan patience) =>
+        await Task.WhenAny(loop, Task.Delay(patience)).ConfigureAwait(false) == loop;
 
     private static void Kill(Process process)
     {

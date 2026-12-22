@@ -73,14 +73,20 @@ internal sealed class RealApp : IAsyncDisposable
         return process.ExitCode;
     }
 
-    /// <summary>What the installer does before an update or an uninstall. No recorder may start on the way out.</summary>
-    public async Task<int> ExitTrayAsync()
+    /// <summary>
+    /// What the installer does before an update or an uninstall. It must be quick, with no recorder started on the way
+    /// out and none left. <paramref name="starting"/>: the first may not have been started yet.
+    /// </summary>
+    public async Task<int> ExitTrayAsync(bool starting = false)
     {
         var before = RecordersStarted();
         var waited = Stopwatch.StartNew();
         using (var exit = EventWaitHandle.OpenExisting(ExitEvent)) exit.Set();
         await ExitedAsync(_tray!, "the tray");
-        Assert.True(RecordersStarted() == before, $"exiting took {waited.Elapsed.TotalSeconds:0.0} s and started a recorder again. {Logs()}");
+        waited.Stop();
+        Assert.True(starting || RecordersStarted() == before, $"exiting took {waited.Elapsed.TotalSeconds:0.0} s and started a recorder again. {Logs()}");
+        Assert.True(waited.Elapsed < TimeSpan.FromSeconds(4), $"exiting took {waited.Elapsed.TotalSeconds:0.0} s. {Logs()}");
+        Assert.True(Recorders().Count == 0, $"a recorder is still running. {Logs()}");
         return _tray!.ExitCode;
     }
 
