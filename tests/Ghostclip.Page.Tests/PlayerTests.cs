@@ -2,7 +2,7 @@ namespace Ghostclip.Page.Tests;
 
 // The library page's player, as the app drives it: clips and details come in as messages, and what the page asks
 // for goes out as messages.
-public class PlayerTests(Edge edge) : IClassFixture<Edge>
+public class PlayerTests(Edge edge)
 {
     private static readonly object TwoTracks = LibraryPage.Clip("G_2026-11-16_10-00-00");
 

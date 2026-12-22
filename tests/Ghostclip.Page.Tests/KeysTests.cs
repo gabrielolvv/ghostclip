@@ -1,7 +1,7 @@
 namespace Ghostclip.Page.Tests;
 
 // The keys of the library and the player, pressed as a person would.
-public class KeysTests(Edge edge) : IClassFixture<Edge>
+public class KeysTests(Edge edge)
 {
     private const string Path = @"C:\V\G\G_2026-11-16_10-00-00.mp4";
     private static readonly object Clip = LibraryPage.Clip("G_2026-11-16_10-00-00");

@@ -1,7 +1,7 @@
 namespace Ghostclip.Page.Tests;
 
 // The player's controls from the keyboard: marking the trim, moving its handles, seeking, speed and volume.
-public class ControlsTests(Edge edge) : IClassFixture<Edge>
+public class ControlsTests(Edge edge)
 {
     private const string Stem = "G_2026-11-16_10-00-00";
 

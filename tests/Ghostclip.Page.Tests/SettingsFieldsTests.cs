@@ -5,7 +5,7 @@ namespace Ghostclip.Page.Tests;
 
 // Settings' fields against the app's own config: every choice the page offers is a value the app reads, and what the
 // game profiles, the folders, the webhook and the program list send is what the app takes them to mean.
-public class SettingsFieldsTests(Edge edge) : IClassFixture<Edge>
+public class SettingsFieldsTests(Edge edge)
 {
     private static async Task<LibraryPage> OpenAsync(Edge edge, GhostclipConfig config)
     {

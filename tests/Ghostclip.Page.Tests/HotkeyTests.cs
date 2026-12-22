@@ -5,7 +5,7 @@ namespace Ghostclip.Page.Tests;
 
 // Choosing a hotkey in Settings: the next keys pressed become it. A registered hotkey takes its keys away from every
 // other program, so the page refuses what the app would, and records the key as Windows names it on any layout.
-public class HotkeyTests(Edge edge) : IClassFixture<Edge>
+public class HotkeyTests(Edge edge)
 {
     private static async Task<LibraryPage> OpenAsync(Edge edge)
     {

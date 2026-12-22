@@ -2,7 +2,7 @@ namespace Ghostclip.Page.Tests;
 
 // Renaming, deleting and tagging the clip open in the player. Windows can't rename or delete a file that's open, so
 // the player lets go of it first, and only when the app is really asked.
-public class ClipFileTests(Edge edge) : IClassFixture<Edge>
+public class ClipFileTests(Edge edge)
 {
     private const string Stem = "G_2026-11-16_10-00-00";
     private const string Path = @"C:\V\G\" + Stem + ".mp4";

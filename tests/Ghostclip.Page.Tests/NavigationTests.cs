@@ -2,7 +2,7 @@ namespace Ghostclip.Page.Tests;
 
 // Going from clip to clip in the player: N and P through the list as it is on screen, Play all through a list's videos,
 // what the end of a video leads to, and Esc back out.
-public class NavigationTests(Edge edge) : IClassFixture<Edge>
+public class NavigationTests(Edge edge)
 {
     private static readonly string[] Stems = ["G_2026-11-16_10-00-15", "G_2026-11-16_10-00-10", "Boss fight", "G_2026-11-16_10-00-00"];
 

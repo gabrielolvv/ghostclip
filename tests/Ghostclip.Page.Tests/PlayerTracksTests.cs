@@ -2,7 +2,7 @@ namespace Ghostclip.Page.Tests;
 
 // The player hears a clip's other tracks from files the app takes out of it: when it asks for them, and when it tells
 // the app to stop, as taking them out holds the clip open.
-public class PlayerTracksTests(Edge edge) : IClassFixture<Edge>
+public class PlayerTracksTests(Edge edge)
 {
     private const string Path = @"C:\V\G\G_2026-11-16_10-00-00.mp4";
     private static readonly object Clip = LibraryPage.Clip("G_2026-11-16_10-00-00");

@@ -4,7 +4,7 @@ namespace Ghostclip.Page.Tests;
 
 // The copies made from the player: what each one carries from the tracks row and the switches, the Export menu, the
 // question before anything goes to Discord, and the part of the picture a vertical copy keeps.
-public class ExportTests(Edge edge) : IClassFixture<Edge>
+public class ExportTests(Edge edge)
 {
     private const string Stem = "G_2026-11-16_10-00-00";
     private const string Path = @"C:\V\G\" + Stem + ".mp4";
