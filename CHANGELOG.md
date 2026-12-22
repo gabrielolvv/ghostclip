@@ -5,6 +5,14 @@ update prompt (`build/release.ps1` refuses to pack a version without one).
 
 ## Unreleased
 
+### Changed
+
+- A clip new to the library can be trimmed right away, even hours of session on a hard
+  disk: where it can be cut now comes from the index inside the file, a few MB, instead of
+  reading all of it, and FFmpeg is still asked about files written some other way. The
+  waveform, which does take reading through the file, comes when it's ready, and no longer
+  keeps the other cards waiting. Deleting or renaming the clip meanwhile stops it.
+
 ### Fixed
 
 - The recorder could stop and stay stopped until Ghostclip was opened again, with nothing

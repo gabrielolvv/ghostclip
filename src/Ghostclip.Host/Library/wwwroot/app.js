@@ -2334,7 +2334,8 @@ function onMessage(message) {
       const card = [...document.querySelectorAll('.card')].find(c => c.dataset.path === message.path);
       if (card) applyMeta(card, message.path);
       if (state.current && state.current.path === message.path) setupTimeline();
-      if (state.sort === 'longest') lengthAnswered();
+      // The waveform still to come: the rest of this answer, not another one.
+      if (state.sort === 'longest' && !message.partial) lengthAnswered();
       break;
     }
     case 'open':
@@ -2365,8 +2366,12 @@ function onMessage(message) {
       // Not deleted or not renamed: the player had let go of the file, so it takes it back.
       if ((message.op === 'delete' || message.op === 'rename') && state.current && state.current.path === message.path && !state.current.image) {
         video.src = `${state.current.url}?v=${encodeURIComponent(state.current.version)}`;
-        // And its other tracks, let go of with it.
+        // And its other tracks, let go of with it, and its waveform, if that was still being read.
         requestTracks(currentMeta());
+        if (currentMeta() && currentMeta().audioTracks > 0 && !(currentMeta().peaks || []).length) {
+          state.requested.delete(message.path);
+          requestMeta(message.path);
+        }
       }
       // A clip whose details can't be read keeps its plain tile and is asked for again when the list next
       // changes (a clip still being copied in, say); only say so when it's open.

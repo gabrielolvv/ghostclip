@@ -51,7 +51,7 @@ public static class LibraryOrigin
 
 /// <summary>
 /// What the app tells the page: clips (the list), meta (one clip's details and
-/// thumbnail), open (show this clip), done and error (an action's result),
+/// thumbnail; Partial when its waveform is still to come, in another), open (show this clip), done and error (an action's result),
 /// changed (the clips folder changed), settings (Config, Encoders this PC
 /// supports, Games for profile names, HotkeyLabels: each hotkey setting's
 /// value as this keyboard prints it, StorageBytes: what the clips the space
@@ -66,7 +66,7 @@ public sealed record LibraryEvent(string Type, IReadOnlyList<ClipDto>? Clips = n
     GhostclipConfig? Config = null, IReadOnlyList<string>? Encoders = null, IReadOnlyList<string>? Games = null,
     RecorderStatus? Status = null, IReadOnlyDictionary<string, string>? HotkeyLabels = null, string? Language = null,
     long? StorageBytes = null, IReadOnlyList<MonitorInfo>? Monitors = null, int? Moved = null, int? Kept = null, bool? CanSendToDiscord = null, IReadOnlyList<SelfTestStep>? Steps = null, LiveCost? Cost = null,
-    IReadOnlyList<string>? TrackUrls = null);
+    IReadOnlyList<string>? TrackUrls = null, bool? Partial = null);
 
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,

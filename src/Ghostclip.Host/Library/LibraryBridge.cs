@@ -220,8 +220,8 @@ internal sealed class LibraryBridge : IDisposable
                     _window.Post(new LibraryEvent("done", Op: r.Type, Output: joined));
                     return;
                 }
-                // A track being taken out for the player holds the file open.
-                if (r.Type is "deleteMany" or "moveGame") await _meta.StopTracksAsync(selection).ConfigureAwait(true);
+                // A track being taken out for the player, or a waveform being read, holds the file open.
+                if (r.Type is "deleteMany" or "moveGame") await _meta.LetGoAsync(selection).ConfigureAwait(true);
                 if (r.Type == "moveGame")
                 {
                     MoveToGame(selection, r.Name);
@@ -261,13 +261,15 @@ internal sealed class LibraryBridge : IDisposable
                     _window.Post(new LibraryEvent("done", Op: r.Type, Path: path, Thumb: $"https://{LibraryWindow.CacheHost}/{Path.GetFileName(cover)}"));
                     break;
                 case "meta":
-                    var (meta, thumb) = await Track(_meta.GetAsync(path, _closing.Token, LibraryStore.Read(_paths.LibraryFile).CoverFor(path))).ConfigureAwait(true);
-                    _window.Post(new LibraryEvent("meta", Path: path, Meta: meta,
-                        Thumb: thumb is null ? null : $"https://{LibraryWindow.CacheHost}/{Path.GetFileName(thumb)}"));
+                    // In two goes when it isn't known yet: enough to trim it, and then the waveform. Progress brings the
+                    // first back to this thread, before the second.
+                    var early = new Progress<(ClipMeta Meta, string? ThumbFile)>(e => PostMeta(path, e.Meta, e.ThumbFile, partial: true));
+                    var (meta, thumb) = await Track(_meta.GetAsync(path, _closing.Token, LibraryStore.Read(_paths.LibraryFile).CoverFor(path), early)).ConfigureAwait(true);
+                    PostMeta(path, meta, thumb, partial: false);
                     break;
                 case "tracks":
                     // The player plays the first track; the others come apart to play beside it, in their order.
-                    var (trackMeta, _) = await Track(_meta.GetAsync(path, _closing.Token, LibraryStore.Read(_paths.LibraryFile).CoverFor(path))).ConfigureAwait(true);
+                    var trackMeta = await Track(_meta.OutlineAsync(path, _closing.Token)).ConfigureAwait(true);
                     var trackUrls = new List<string>();
                     for (var t = 1; t < trackMeta.AudioTracks; t++)
                     {
@@ -298,7 +300,7 @@ internal sealed class LibraryBridge : IDisposable
                     {
                         throw new InvalidOperationException(L("The file that keeps the bookmarks can't be read.", "O arquivo dos marcadores não pode ser lido.", "No se puede leer el archivo de los marcadores."));
                     }
-                    var (sessionMeta, _) = await Track(_meta.GetAsync(path, _closing.Token)).ConfigureAwait(true);
+                    var sessionMeta = await Track(_meta.OutlineAsync(path, _closing.Token)).ConfigureAwait(true);
                     var cuts = await Job(_tools.BookmarkClipsAsync(path, marked.BookmarksFor(path), sessionMeta, _closing.Token)).ConfigureAwait(true);
                     _window.Post(new LibraryEvent("done", Op: r.Type, Path: path, Output: cuts[0],
                         Message: cuts.Count.ToString(CultureInfo.InvariantCulture)));
@@ -308,7 +310,7 @@ internal sealed class LibraryBridge : IDisposable
                     _window.Post(new LibraryEvent("done", Op: r.Type, Path: path, Output: muted));
                     break;
                 case "cutOut":
-                    var (cutMeta, _) = await Track(_meta.GetAsync(path, _closing.Token)).ConfigureAwait(true);
+                    var cutMeta = await Track(_meta.OutlineAsync(path, _closing.Token)).ConfigureAwait(true);
                     var cutOut = await Job(_tools.CutOutAsync(path, r.Start, r.End, cutMeta.Duration, cutMeta.Keyframes, _closing.Token)).ConfigureAwait(true);
                     _window.Post(new LibraryEvent("done", Op: r.Type, Path: path, Output: cutOut));
                     break;
@@ -352,10 +354,10 @@ internal sealed class LibraryBridge : IDisposable
                     break;
                 case "tracksStop":
                     // The player left the clip before its tracks were ready.
-                    await _meta.StopTracksAsync([path]).ConfigureAwait(true);
+                    await _meta.StopTracksAsync(path).ConfigureAwait(true);
                     break;
                 case "delete":
-                    await _meta.StopTracksAsync([path]).ConfigureAwait(true);
+                    await _meta.LetGoAsync([path]).ConfigureAwait(true);
                     RecycleBin.Send(path, _window.Handle);
                     // In the Recycle Bin already: a favorites file that can't be written mustn't report it as kept.
                     UpdateLibraryQuietly(s => s.Forget(path));
@@ -370,7 +372,7 @@ internal sealed class LibraryBridge : IDisposable
                     await ListAsync().ConfigureAwait(true);
                     break;
                 case "rename":
-                    await _meta.StopTracksAsync([path]).ConfigureAwait(true);
+                    await _meta.LetGoAsync([path]).ConfigureAwait(true);
                     // Same folder, same extension: only the name people see changes.
                     var renamed = ClipNaming.RenamedPath(path, r.Name ?? "", File.Exists);
                     if (renamed is not null)
@@ -395,6 +397,10 @@ internal sealed class LibraryBridge : IDisposable
             _window.Post(new LibraryEvent("error", Op: r.Type, Path: r.Path, Message: ex.Message));
         }
     }
+
+    private void PostMeta(string path, ClipMeta meta, string? thumb, bool partial) =>
+        _window.Post(new LibraryEvent("meta", Path: path, Meta: meta, Partial: partial ? true : null,
+            Thumb: thumb is null ? null : $"https://{LibraryWindow.CacheHost}/{Path.GetFileName(thumb)}"));
 
     // Into another game's folder, for when the wrong game was in front at the save. One open in another program
     // stays where it is and is counted as such. A folder left empty stays too: a save may be on its way into it,
