@@ -19,7 +19,6 @@ internal sealed class RealApp : IAsyncDisposable
     private static readonly GhostclipPaths Paths = GhostclipPaths.Default;
 
     private readonly string _dir = Directory.CreateTempSubdirectory("ghostclip-app-").FullName;
-    private readonly DateTime _started = DateTime.Now;
     private readonly List<Process> _processes = [];
     private Process? _tray;
 
@@ -127,26 +126,29 @@ internal sealed class RealApp : IAsyncDisposable
     {
         var port = FreePort();
         var window = Start(["--library"], ("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", $"--remote-debugging-port={port}"));
-        IPage? page = null;
+        // Looked for from outside first: connecting while WebView2 still starts, and letting go of it, can end it.
+        var home = "https://" + LibraryOrigin.AppHost + "/";
+        var seen = "nothing";
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
         await UntilAsync(async () =>
         {
             Assert.False(window.HasExited, $"the library closed by itself. {Logs()}");
             try
             {
-                var browser = await playwright.Chromium.ConnectOverCDPAsync($"http://127.0.0.1:{port}");
-                page = browser.Contexts.SelectMany(c => c.Pages).FirstOrDefault(p => p.Url.StartsWith("https://" + LibraryOrigin.AppHost + "/", StringComparison.Ordinal));
-                if (page is null) await browser.CloseAsync();
+                seen = await http.GetStringAsync($"http://127.0.0.1:{port}/json/list", TestContext.Current.CancellationToken);
             }
-            catch (PlaywrightException)
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
             {
-                // Not listening yet.
+                seen = ex.Message;
             }
-            return page is not null;
-        }, "the library's page never loaded");
-        return (window, page!);
+            return seen.Contains(home, StringComparison.Ordinal);
+        }, () => $"the library's page never loaded: {seen} ({Process.GetProcessesByName("msedgewebview2").Length} WebView2 processes)");
+        var browser = await playwright.Chromium.ConnectOverCDPAsync($"http://127.0.0.1:{port}");
+        var page = browser.Contexts.SelectMany(c => c.Pages).Single(p => p.Url.StartsWith(home, StringComparison.Ordinal));
+        return (window, page);
     }
 
-    public async Task CloseLibraryAsync(Process window)
+    public static async Task CloseLibraryAsync(Process window)
     {
         window.Refresh();
         Assert.True(window.CloseMainWindow(), "the library has no window to close");
@@ -154,14 +156,14 @@ internal sealed class RealApp : IAsyncDisposable
         Assert.Equal(0, window.ExitCode);
     }
 
-    public Task UntilAsync(Func<bool> done, string what) => UntilAsync(() => Task.FromResult(done()), what);
+    public Task UntilAsync(Func<bool> done, string what) => UntilAsync(() => Task.FromResult(done()), () => what);
 
-    public async Task UntilAsync(Func<Task<bool>> done, string what)
+    private static async Task UntilAsync(Func<Task<bool>> done, Func<string> what)
     {
         var waited = Stopwatch.StartNew();
         while (!await done())
         {
-            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(60), $"{what}. Status: {Status}. {Logs()}");
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(60), $"{what()}. Status: {Status}. {Logs()}");
             await Task.Delay(200, TestContext.Current.CancellationToken);
         }
     }
@@ -175,7 +177,7 @@ internal sealed class RealApp : IAsyncDisposable
         return process;
     }
 
-    private async Task ExitedAsync(Process process, string what)
+    private static async Task ExitedAsync(Process process, string what)
     {
         try
         {
@@ -194,11 +196,11 @@ internal sealed class RealApp : IAsyncDisposable
         return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
-    // The end of what each process logged since this test began, for a failure in CI to say why.
-    private string Logs()
+    // The end of what each process logged, for a failure in CI to say why.
+    private static string Logs()
     {
         var text = new System.Text.StringBuilder();
-        foreach (var file in new DirectoryInfo(Paths.LogsDir).EnumerateFiles("*.log").Where(f => f.LastWriteTime >= _started))
+        foreach (var file in new DirectoryInfo(Paths.LogsDir).EnumerateFiles("*.log"))
         {
             using var reader = new StreamReader(new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
             text.AppendLine().AppendLine(file.Name).AppendJoin(Environment.NewLine, reader.ReadToEnd().Split(Environment.NewLine).TakeLast(25));

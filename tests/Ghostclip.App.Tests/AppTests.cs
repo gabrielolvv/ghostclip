@@ -97,7 +97,7 @@ public sealed class AppTests
         await app.UntilAsync(() => app.Clips("*_trim.mp4").Length == 1, "the trim wasn't saved");
         await page.WaitForFunctionAsync("() => !$('a-trim').classList.contains('busy')");
 
-        await app.CloseLibraryAsync(window);
+        await RealApp.CloseLibraryAsync(window);
         Assert.Equal(2, app.Clips().Length);
         Assert.Equal(0, await app.ExitTrayAsync());
     }
